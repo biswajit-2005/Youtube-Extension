@@ -70,11 +70,13 @@ function addBookmarkButton() {
   button.innerText = "🔖";
   button.style.marginLeft = "10px";
   button.style.cursor = "pointer";
-  button.style.background = "#ff4d4d";
+  button.style.background = "#efefef"; // initial red
   button.style.color = "white";
   button.style.border = "none";
   button.style.padding = "6px 10px";
   button.style.borderRadius = "4px";
+  button.style.position = "relative";
+  button.style.transition = "background 0.3s ease";
 
   button.addEventListener("click", () => {
     const video = document.querySelector("video");
@@ -94,11 +96,48 @@ function addBookmarkButton() {
 
       chrome.storage.local.set({ bookmarks });
     });
+
+    // 🔥 UI ANIMATION PART
+    animateBookmarkButton(button);
   });
 
   controls.appendChild(button);
 }
+function animateBookmarkButton(button) {
+  // Turn green
+  button.style.background = "#85e088";
 
+  // Create +1 element
+  const plusOne = document.createElement("span");
+  plusOne.innerText = "+1";
+  plusOne.style.position = "absolute";
+  plusOne.style.top = "-20px";
+  plusOne.style.left = "50%";
+  plusOne.style.transform = "translateX(-50%)";
+  plusOne.style.color = "#4CAF50";
+  plusOne.style.fontWeight = "bold";
+  plusOne.style.fontSize = "14px";
+  plusOne.style.opacity = "1";
+  plusOne.style.transition = "all 0.5s ease";
+
+  button.appendChild(plusOne);
+
+  // Trigger floating animation
+  setTimeout(() => {
+    plusOne.style.top = "-35px";
+    plusOne.style.opacity = "0";
+  }, 10);
+
+  // Remove +1 after animation
+  setTimeout(() => {
+    plusOne.remove();
+  }, 500);
+
+  // Revert button back to red
+  setTimeout(() => {
+    button.style.background = "#efefef";
+  }, 1000);
+}
 // ----------------------------
 // Listen for popup message
 // ----------------------------

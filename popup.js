@@ -4,7 +4,6 @@ const bookmarkList = document.getElementById("bookmarkList");
 // ----------------------------
 // Load Toggle State
 // ----------------------------
-
 chrome.storage.local.get(["isFocusMode"], (result) => {
   toggle.checked = result.isFocusMode || false;
 });
@@ -16,7 +15,6 @@ toggle.addEventListener("change", () => {
 // ----------------------------
 // Load Bookmarks
 // ----------------------------
-
 chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
   const url = new URL(tabs[0].url);
   const videoId = url.searchParams.get("v");
@@ -25,6 +23,15 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     bookmarkList.innerText = "Open a YouTube video to see bookmarks.";
     return;
   }
+
+  loadBookmarks(videoId, tabs[0].id);
+});
+
+// ----------------------------
+// Load & Render
+// ----------------------------
+function loadBookmarks(videoId, tabId) {
+  bookmarkList.innerHTML = "";
 
   chrome.storage.local.get(["bookmarks"], (result) => {
     const bookmarks = result.bookmarks || {};
@@ -35,27 +42,59 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       return;
     }
 
-    times.forEach((time) => {
-      const btn = document.createElement("button");
-      btn.className = "bookmark-btn";
-      btn.innerText = formatTime(time);
+    times.forEach((time, index) => {
+      const row = document.createElement("div");
+      row.className = "bookmark-row";
 
-      btn.addEventListener("click", () => {
-        chrome.tabs.sendMessage(tabs[0].id, {
+      // Timestamp Button
+      const timeBtn = document.createElement("button");
+      timeBtn.className = "bookmark-time";
+      timeBtn.innerText = formatTime(time);
+
+      timeBtn.addEventListener("click", () => {
+        chrome.tabs.sendMessage(tabId, {
           action: "jumpTo",
           time: time,
         });
       });
 
-      bookmarkList.appendChild(btn);
+      // Delete Button
+      const deleteBtn = document.createElement("button");
+      deleteBtn.className = "delete-btn";
+      deleteBtn.innerText = "X";
+
+      deleteBtn.addEventListener("click", () => {
+        deleteBookmark(videoId, index, tabId);
+      });
+
+      row.appendChild(timeBtn);
+      row.appendChild(deleteBtn);
+
+      bookmarkList.appendChild(row);
     });
   });
-});
+}
+
+// ----------------------------
+// Delete Bookmark
+// ----------------------------
+function deleteBookmark(videoId, index, tabId) {
+  chrome.storage.local.get(["bookmarks"], (result) => {
+    const bookmarks = result.bookmarks || {};
+
+    if (!bookmarks[videoId]) return;
+
+    bookmarks[videoId].splice(index, 1);
+
+    chrome.storage.local.set({ bookmarks }, () => {
+      loadBookmarks(videoId, tabId); // Refresh UI
+    });
+  });
+}
 
 // ----------------------------
 // Time Formatter
 // ----------------------------
-
 function formatTime(time) {
   const minutes = Math.floor(time / 60);
   const seconds = Math.floor(time % 60);

@@ -63,12 +63,45 @@ input:checked + .slider:before {
   margin-top: 6px;
   padding: 6px;
   border: none;
-  background: #ff4d4d;
-  color: white;
+  background: #fefefe;
+  color: rgb(17, 18, 17);
   border-radius: 4px;
   cursor: pointer;
 }
 
 .bookmark-btn:hover {
-  background: #cc0000;
+  background: #fffafa;
+}
+.bookmark-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+}
+.bookmark-time {
+  flex: 1;
+  padding: 6px;
+  border: none;
+  background: #beecae;
+  color: rgb(0, 0, 0);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.bookmark-time:hover {
+  background: #4c4a4a6c;
+}
+
+.delete-btn {
+  margin-left: 6px;
+  border: none;
+  background: #4c4a4a6c;
+  color: rgb(248, 247, 247);
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.delete-btn:hover {
+  background: #f7a7a7;
 }
