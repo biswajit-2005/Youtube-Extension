@@ -1,0 +1,28 @@
+body {
+  width: 250px;
+  background: #121212;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 10px;
+}
+
+button {
+  width: 100%;
+  padding: 8px;
+  margin-top: 5px;
+  background: #4caf50;
+  border: none;
+  color: white;
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+button:hover {
+  background: #45a049;
+}
+
+#timer {
+  font-size: 22px;
+  margin: 10px 0;
+}

@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Study Mode Pro",
+  "version": "1.0",
+  "description": "Advanced YouTube productivity extension with smart filtering and Pomodoro.",
+  "permissions": ["storage", "activeTab", "scripting", "alarms", "notifications"],
+  "host_permissions": ["https://www.youtube.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
