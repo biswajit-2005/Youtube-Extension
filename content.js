@@ -93,6 +93,8 @@ function addBookmarkButton() {
       }
 
       bookmarks[videoId].push(currentTime);
+      // SORT
+      bookmarks[videoId].sort((a, b) => a - b);
 
       chrome.storage.local.set({ bookmarks });
     });
@@ -152,6 +154,105 @@ chrome.runtime.onMessage.addListener((message) => {
   }
 });
 
+function handleShortsRedirect() {
+  if (!window.location.pathname.startsWith("/shorts")) return;
+
+  chrome.storage.local.get(["isFocusMode"], (result) => {
+    if (!result.isFocusMode) return;
+
+    // Pause any playing video immediately
+    const video = document.querySelector("video");
+    if (video) {
+      video.pause();
+    }
+
+    showToast("🚫 Shorts blocked. Focus Mode is ON.");
+
+    // Redirect after short delay
+    setTimeout(() => {
+      window.location.replace("https://www.youtube.com/");
+    }, 800);
+  });
+}
+
+function showToast(message) {
+  const existing = document.getElementById("focii-toast");
+  if (existing) existing.remove();
+
+  const toast = document.createElement("div");
+  toast.id = "focii-toast";
+  toast.innerText = message;
+
+  toast.style.position = "fixed";
+  toast.style.top = "50px";
+  toast.style.left = "50%";
+  toast.style.transform = "translateX(-50%)";
+  toast.style.background = "#111";
+  toast.style.color = "#fff";
+  toast.style.padding = "12px 20px";
+  toast.style.borderRadius = "8px";
+  toast.style.fontSize = "14px";
+  toast.style.zIndex = "999999";
+  toast.style.boxShadow = "0 4px 12px rgba(0,0,0,0.3)";
+  toast.style.opacity = "0";
+  toast.style.transition = "opacity 0.3s ease";
+
+  document.body.appendChild(toast);
+
+  // Fade in
+  setTimeout(() => {
+    toast.style.opacity = "1";
+  }, 10);
+
+  // Fade out
+  setTimeout(() => {
+    toast.style.opacity = "0";
+  }, 6000);
+
+  // Remove
+  setTimeout(() => {
+    toast.remove();
+  }, 6000);
+}
+
+// ----------------------------
+// Show message on homepage
+// ----------------------------
+function showHomeFocusMessage() {
+  // Only run on homepage
+  if (window.location.pathname !== "/") return;
+
+  // Prevent duplicate
+  if (document.getElementById("focii-home-message")) return;
+
+  const container = document.createElement("div");
+  container.id = "focii-home-message";
+
+  container.style.position = "fixed";
+  container.style.top = "50%";
+  container.style.left = "50%";
+  container.style.transform = "translate(-50%, -50%)";
+  container.style.textAlign = "center";
+  container.style.fontFamily = "Arial, sans-serif";
+  container.style.zIndex = "99999";
+
+  container.innerHTML = `
+        <h1 style="font-size:42px; color:#ffffff; margin-bottom:10px;">
+            🔰Study++ is Running
+        </h1>
+        <p style="font-size:22px; color:#555;">
+            Search with intention. Learn without distraction. Built for intentional learning.
+        </p>
+    `;
+
+  document.body.appendChild(container);
+}
+
+//remove home message
+function removeHomeFocusMessage() {
+  const message = document.getElementById("focii-home-message");
+  if (message) message.remove();
+}
 // ----------------------------
 // Initialize
 // ----------------------------
@@ -160,8 +261,15 @@ function init() {
   chrome.storage.local.get(["isFocusMode"], (result) => {
     if (result.isFocusMode) {
       enableFocusMode();
+      handleShortsRedirect();
+      if (window.location.pathname === "/") {
+        showHomeFocusMessage();
+      } else {
+        removeHomeFocusMessage();
+      }
     } else {
       disableFocusMode();
+      removeHomeFocusMessage();
     }
   });
 
