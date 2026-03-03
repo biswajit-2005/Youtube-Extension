@@ -1,23 +1,24 @@
 <!doctype html>
 <html>
   <head>
-    <link rel="stylesheet" href="styles.css" />
+    <title>FociiStudy</title>
+    <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <h2>📚 Study Mode</h2>
-    <button id="toggleBtn">Loading...</button>
+    <h2>Study++</h2>
+
+    <div class="toggle-container">
+      <span>Focus Mode</span>
+      <label class="switch">
+        <input type="checkbox" id="toggle" />
+        <span class="slider"></span>
+      </label>
+    </div>
 
     <hr />
 
-    <h3>⏱ Pomodoro</h3>
-    <div id="timer">25:00</div>
-    <button id="startTimer">Start</button>
-    <button id="resetTimer">Reset</button>
-
-    <hr />
-
-    <h3>📊 Total Study Time</h3>
-    <div id="totalTime">0 min</div>
+    <h3>Bookmarks</h3>
+    <div id="bookmarkList"></div>
 
     <script src="popup.js"></script>
   </body>

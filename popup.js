@@ -1,51 +1,63 @@
-const toggleBtn = document.getElementById("toggleBtn");
-const timerDisplay = document.getElementById("timer");
-const totalTimeDisplay = document.getElementById("totalTime");
+const toggle = document.getElementById("toggle");
+const bookmarkList = document.getElementById("bookmarkList");
 
-let timer;
-let timeLeft = 1500; // 25 minutes
+// ----------------------------
+// Load Toggle State
+// ----------------------------
 
-// Load study mode state
-chrome.storage.local.get(["studyMode"], (result) => {
-  const isOn = result.studyMode || false;
-  toggleBtn.textContent = isOn ? "Turn OFF" : "Turn ON";
+chrome.storage.local.get(["isFocusMode"], (result) => {
+  toggle.checked = result.isFocusMode || false;
 });
 
-// Toggle button
-toggleBtn.addEventListener("click", () => {
-  chrome.storage.local.get(["studyMode"], (result) => {
-    const newState = !result.studyMode;
-    chrome.storage.local.set({ studyMode: newState }, () => {
-      toggleBtn.textContent = newState ? "Turn OFF" : "Turn ON";
+toggle.addEventListener("change", () => {
+  chrome.storage.local.set({ isFocusMode: toggle.checked });
+});
+
+// ----------------------------
+// Load Bookmarks
+// ----------------------------
+
+chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+  const url = new URL(tabs[0].url);
+  const videoId = url.searchParams.get("v");
+
+  if (!videoId) {
+    bookmarkList.innerText = "Open a YouTube video to see bookmarks.";
+    return;
+  }
+
+  chrome.storage.local.get(["bookmarks"], (result) => {
+    const bookmarks = result.bookmarks || {};
+    const times = bookmarks[videoId] || [];
+
+    if (times.length === 0) {
+      bookmarkList.innerText = "No bookmarks yet.";
+      return;
+    }
+
+    times.forEach((time) => {
+      const btn = document.createElement("button");
+      btn.className = "bookmark-btn";
+      btn.innerText = formatTime(time);
+
+      btn.addEventListener("click", () => {
+        chrome.tabs.sendMessage(tabs[0].id, {
+          action: "jumpTo",
+          time: time,
+        });
+      });
+
+      bookmarkList.appendChild(btn);
     });
   });
 });
 
-// Pomodoro Start
-document.getElementById("startTimer").addEventListener("click", () => {
-  chrome.runtime.sendMessage({ action: "start_pomodoro" });
-});
+// ----------------------------
+// Time Formatter
+// ----------------------------
 
-// Reset
-document.getElementById("resetTimer").addEventListener("click", () => {
-  chrome.runtime.sendMessage({ action: "reset_pomodoro" });
-  timerDisplay.textContent = "25:00";
-});
-
-function fetchTimerState() {
-  chrome.runtime.sendMessage({ action: "get_pomodoro_status" }, (response) => {
-    if (response) {
-      const minutes = Math.floor(response.timeLeft / 60);
-      const seconds = response.timeLeft % 60;
-      timerDisplay.textContent = `${minutes}:${seconds < 10 ? "0" : ""}${seconds}`;
-    }
-  });
+function formatTime(time) {
+  const minutes = Math.floor(time / 60);
+  const seconds = Math.floor(time % 60);
+  return `${minutes}:${seconds < 10 ? "0" : ""}${seconds}`;
 }
-
-// Optional setInterval just to update the popup visual while open without leaking
-setInterval(fetchTimerState, 1000);
-
-// Show total study time
-chrome.storage.local.get(["studyTime"], (result) => {
-  totalTimeDisplay.textContent = (result.studyTime || 0) + " min";
-});

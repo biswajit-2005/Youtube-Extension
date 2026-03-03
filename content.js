@@ -1,108 +1,143 @@
-const allowedKeywords = [
-  "lecture",
-  "tutorial",
-  "course",
-  "math",
-  "physics",
-  "programming",
-  "algorithm",
-  "engineering",
-];
+// ============================
+// FociiStudy Content Script
+// ============================
 
-function containsEducationalKeyword(title) {
-  title = title.toLowerCase();
-  return allowedKeywords.some((keyword) => title.includes(keyword));
-}
+let focusStyleId = "fociistudy-style";
+let lastUrl = location.href;
 
-function blockHomepage() {
-  const home = document.querySelector("ytd-rich-grid-renderer");
-  if (home) home.style.display = "none";
-}
+// ----------------------------
+// Inject CSS for blocking
+// ----------------------------
+function enableFocusMode() {
+  if (document.getElementById(focusStyleId)) return;
 
-function blockSidebar() {
-  const sidebar = document.querySelector(
-    "ytd-watch-next-secondary-results-renderer",
-  );
-  if (sidebar) sidebar.style.display = "none";
-}
+  const style = document.createElement("style");
+  style.id = focusStyleId;
+  style.innerHTML = `
+        /* Hide homepage recommendations */
+        ytd-rich-grid-renderer {
+            display: none !important;
+        }
 
-function blockShorts() {
-  // Hide shorts shelves in standard feeds
-  const shorts = document.querySelectorAll("ytd-reel-shelf-renderer");
-  shorts.forEach((s) => (s.style.display = "none"));
+        /* Hide Shorts sections */
+        ytd-reel-shelf-renderer,
+        ytd-rich-section-renderer:has(ytd-reel-shelf-renderer) {
+            display: none !important;
+        }
 
-  // Make the Shorts sidebar buttons inactive
-  const shortsSidebarButtons = document.querySelectorAll('a[title="Shorts"]');
-  shortsSidebarButtons.forEach((btn) => {
-    btn.style.pointerEvents = "none";
-    btn.style.opacity = "0.4";
-  });
-}
-
-function filterSearchResults() {
-  const videos = document.querySelectorAll("ytd-video-renderer");
-
-  videos.forEach((video) => {
-    const titleElement = video.querySelector("#video-title");
-    if (titleElement) {
-      const title = titleElement.innerText;
-      if (!containsEducationalKeyword(title)) {
-        video.style.display = "none";
-      }
-    }
-  });
-}
-
-function showOverlay() {
-  if (document.getElementById("studyOverlay")) return;
-
-  const overlay = document.createElement("div");
-  overlay.id = "studyOverlay";
-  overlay.innerHTML = `
-        <div style="
-            position:fixed;
-            bottom:0;
-            left:0;
-            width:100%;
-            height:50px;
-            background:#111;
-            color:white;
-            display:flex;
-            justify-content:center;
-            align-items:center;
-            font-size:16px;
-            z-index:9999;">
-            📚 Study Mode Active — Stay Focused
-        </div>
+        /* Hide right sidebar recommendations on video page */
+        ytd-watch-next-secondary-results-renderer {
+            display: none !important;
+        }
     `;
-  document.body.appendChild(overlay);
+
+  document.head.appendChild(style);
 }
 
-// Tracking handled by background worker
+function disableFocusMode() {
+  const style = document.getElementById(focusStyleId);
+  if (style) style.remove();
+}
 
-function applyStudyMode() {
-  chrome.storage.local.get(["studyMode"], (result) => {
-    if (!result.studyMode) return;
+// ----------------------------
+// Bookmark Feature
+// ----------------------------
 
-    if (window.location.pathname === "/") {
-      blockHomepage();
-    }
+function getVideoId() {
+  return new URLSearchParams(window.location.search).get("v");
+}
 
-    blockSidebar();
-    blockShorts();
-    filterSearchResults();
-    showOverlay();
+function isVideoPage() {
+  return window.location.pathname === "/watch";
+}
+
+function formatTime(time) {
+  const minutes = Math.floor(time / 60);
+  const seconds = Math.floor(time % 60);
+  return `${minutes}:${seconds < 10 ? "0" : ""}${seconds}`;
+}
+
+function addBookmarkButton() {
+  if (!isVideoPage()) return;
+
+  const controls = document.querySelector(".ytp-right-controls");
+  if (!controls) return;
+
+  if (document.getElementById("focii-bookmark-btn")) return;
+
+  const button = document.createElement("button");
+  button.id = "focii-bookmark-btn";
+  button.innerText = "🔖";
+  button.style.marginLeft = "10px";
+  button.style.cursor = "pointer";
+  button.style.background = "#ff4d4d";
+  button.style.color = "white";
+  button.style.border = "none";
+  button.style.padding = "6px 10px";
+  button.style.borderRadius = "4px";
+
+  button.addEventListener("click", () => {
+    const video = document.querySelector("video");
+    if (!video) return;
+
+    const currentTime = video.currentTime;
+    const videoId = getVideoId();
+
+    chrome.storage.local.get(["bookmarks"], (result) => {
+      const bookmarks = result.bookmarks || {};
+
+      if (!bookmarks[videoId]) {
+        bookmarks[videoId] = [];
+      }
+
+      bookmarks[videoId].push(currentTime);
+
+      chrome.storage.local.set({ bookmarks });
+    });
   });
+
+  controls.appendChild(button);
 }
 
-// Handle dynamic loading (YouTube is SPA)
-const observer = new MutationObserver(() => {
-  applyStudyMode();
+// ----------------------------
+// Listen for popup message
+// ----------------------------
+
+chrome.runtime.onMessage.addListener((message) => {
+  if (message.action === "jumpTo") {
+    const video = document.querySelector("video");
+    if (video) {
+      video.currentTime = message.time;
+      video.play();
+    }
+  }
 });
 
-observer.observe(document.body, {
-  childList: true,
-  subtree: true,
-});
+// ----------------------------
+// Initialize
+// ----------------------------
 
-applyStudyMode();
+function init() {
+  chrome.storage.local.get(["isFocusMode"], (result) => {
+    if (result.isFocusMode) {
+      enableFocusMode();
+    } else {
+      disableFocusMode();
+    }
+  });
+
+  addBookmarkButton();
+}
+
+// ----------------------------
+// Handle SPA navigation
+// ----------------------------
+
+new MutationObserver(() => {
+  if (location.href !== lastUrl) {
+    lastUrl = location.href;
+    setTimeout(init, 1000);
+  }
+}).observe(document, { subtree: true, childList: true });
+
+init();
